@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block title %}Add Trainer{% endblock %}
+{% block page_title %}Add Trainer{% endblock %}
+
+{% block extra_head %}
+<style>
+    .trainer-labs-select {
+        min-height: 140px;
+        border-radius: 8px !important;  /* rectangle instead of oval */
+    }
+
+    @media (max-width: 575.98px) {
+        .trainer-header-text {
+            margin-bottom: 0.5rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="card-soft">
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap">
+        <div class="trainer-header-text">
+            <div class="stat-label mb-1">Create New Trainer</div>
+            <div class="small text-muted">
+                Add trainer details, login credentials and assign labs.
+            </div>
+        </div>
+    </div>
+
+    <form method="POST">
+        <!-- First row: Name / Username / Password -->
+        <div class="row g-3">
+            <!-- Name -->
+            <div class="col-md-4">
+                <label class="form-label small mb-1">Name</label>
+                <input
+                    type="text"
+                    name="name"
+                    class="form-control"
+                    required
+                    placeholder="Enter trainer name"
+                >
+            </div>
+
+            <!-- Username -->
+            <div class="col-md-4">
+                <label class="form-label small mb-1">Username</label>
+                <input
+                    type="text"
+                    name="username"
+                    class="form-control"
+                    required
+                    placeholder="Enter trainer username"
+                >
+            </div>
+
+            <!-- Password -->
+            <div class="col-md-4">
+                <label class="form-label small mb-1">Password</label>
+                <input
+                    type="password"
+                    name="password"
+                    class="form-control"
+                    required
+                    placeholder="Enter trainer password"
+                >
+            </div>
+        </div>
+
+        <!-- Second row: Phone / Email -->
+        <div class="row g-3 mt-1">
+            <!-- Phone -->
+            <div class="col-md-4">
+                <label class="form-label small mb-1">Phone Number</label>
+                <input
+                    type="text"
+                    name="phone"
+                    class="form-control"
+                    placeholder="Enter trainer phone number"
+                >
+            </div>
+
+            <!-- Email -->
+            <div class="col-md-4">
+                <label class="form-label small mb-1">Email</label>
+                <input
+                    type="email"
+                    name="email"
+                    class="form-control"
+                    placeholder="Enter trainer email address"
+                >
+            </div>
+        </div>
+
+        <!-- Third row: Assign Labs + Buttons -->
+        <div class="row g-3 align-items-end mt-3">
+            <!-- Assign Labs (reduced width on desktop) -->
+            <div class="col-md-6 col-12">
+                <label class="form-label small mb-1">Assign Labs</label>
+                <select class="form-select trainer-labs-select" name="lab_ids" multiple>
+                    {% for lab in labs %}
+                        <option value="{{ lab.id }}">{{ lab.name }}</option>
+                    {% endfor %}
+                </select>
+                <div class="small text-muted mt-1">
+                    Hold <strong>Ctrl</strong> (or <strong>Cmd</strong> on Mac) to select multiple labs.
+                </div>
+            </div>
+
+            <!-- Buttons beside Assign Labs on desktop, stacked below on mobile -->
+            <div class="col-md-6 col-12">
+                <div class="d-flex justify-content-md-end flex-wrap gap-2 mt-2 mt-md-0">
+                    <a href="{{ url_for('trainers') }}" class="btn btn-outline-secondary">
+                        Back to Trainers
+                    </a>
+                    <a href="{{ url_for('trainers') }}" class="btn btn-outline-secondary">
+                        Cancel
+                    </a>
+                    <button class="btn btn-soft-primary" type="submit">
+                        Save Trainer
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,788 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>{% block title %}Lab Inventory{% endblock %} | Admin Panel</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+
+    <link
+      rel="stylesheet"
+      href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css"
+    />
+
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        :root {
+            --sidebar-bg: #ffffff;
+            --sidebar-border: #e5e7eb;
+            --sidebar-text: #111827;
+            --sidebar-accent: #10a37f;
+            --page-bg: #ffffff;      /* pure white */
+            --card-bg: transparent;  /* looks like direct on body */
+            --card-border: #e5e7eb;
+            --sidebar-width: 260px;
+        }
+
+        body {
+            background-color: var(--page-bg);
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+                sans-serif;
+            color: #111827;
+            font-size: 0.98rem;
+            margin: 0;
+            padding: 0;
+        }
+
+        .btn:focus,
+        .btn:active:focus,
+        .btn.show:focus {
+            box-shadow: none !important;
+        }
+
+        .app-wrapper {
+            display: flex;
+            min-height: 100vh;
+            width: 100%;
+        }
+
+        /* ---------- Sidebar fixed ---------- */
+        .sidebar {
+            width: var(--sidebar-width);
+            background-color: var(--sidebar-bg);
+            border-right: 1px solid var(--sidebar-border);
+            display: flex;
+            flex-direction: column;
+            padding: 1.25rem 1rem;
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 100vh;
+            overflow-y: auto;
+            transition: transform 0.2s ease;
+            z-index: 1040;
+        }
+
+        .sidebar-logo {
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            margin-bottom: 1.5rem;
+        }
+
+        .sidebar-logo-img {
+            height: 42px;
+            width: auto;
+            display: block;
+            object-fit: contain;
+        }
+
+        .nav-links {
+            list-style: none;
+            padding-left: 0;
+            margin-top: 0.5rem;
+            flex: 1;
+        }
+
+        .nav-links li {
+            margin-bottom: 0.3rem;
+        }
+
+        .nav-link-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.6rem 0.85rem;
+            border-radius: 999px;
+            text-decoration: none;
+            color: #374151;
+            font-size: 1rem; /* slightly increased navbar font */
+            transition: background-color 0.15s ease, color 0.15s ease, transform 0.1s;
+        }
+
+        .nav-link-item:hover {
+            background-color: #f3f4f6;
+            color: #111827;
+            transform: translateX(1px);
+        }
+
+        .nav-link-item.active {
+            background-color: #ecfdf5;
+            color: var(--sidebar-accent);
+            font-weight: 600;
+        }
+
+        .nav-icon {
+            width: 18px;
+            height: 18px;
+            stroke-width: 2.2;
+            margin-right: 2px;
+            opacity: 0.9;
+            transition: opacity 0.15s ease, transform 0.1s ease;
+        }
+
+        .nav-link-item:hover .nav-icon {
+            opacity: 1;
+            transform: translateX(2px);
+        }
+
+        .nav-link-item.active .nav-icon {
+            stroke: var(--sidebar-accent);
+            opacity: 1;
+        }
+
+        .sidebar-footer {
+            margin-top: auto;
+            font-size: 0.78rem;
+            color: #9ca3af;
+            padding-top: 0.85rem;
+            border-top: 1px solid #e5e7eb;
+            margin-bottom: 1.4rem; /* slightly more space to avoid overlap */
+        }
+
+        .sidebar-footer-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.4rem;
+        }
+
+        .sidebar-profile {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            overflow: hidden;
+        }
+
+        .sidebar-profile-badge {
+            width: 30px;
+            height: 30px;
+            border-radius: 999px;
+            background: #ecfdf5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .sidebar-profile-name {
+            font-size: 0.9rem;
+            color: #374151;
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .logout-icon-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            border-radius: 999px;
+            color: #dc2626;
+            background-color: transparent;
+            transition: background-color 0.2s, color 0.2s;
+            text-decoration: none;
+            flex-shrink: 0;
+        }
+
+        .logout-icon-btn:hover {
+            background-color: #fef2f2;
+            color: #991b1b;
+        }
+
+        .logout-icon-btn .nav-icon {
+            margin-right: 0;
+            opacity: 1;
+        }
+
+        /* ---------- Main + sticky header ---------- */
+        .main-content {
+            flex: 1;
+            padding: 1.6rem 2.2rem 2rem;
+            margin-left: var(--sidebar-width); /* space for fixed sidebar on desktop */
+            width: calc(100% - var(--sidebar-width));
+            min-height: 100vh;
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.4rem;
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            background-color: #ffffff;
+            padding-bottom: 0.6rem;
+        }
+
+        .page-title {
+            font-size: 1.55rem;
+            font-weight: 600;
+        }
+
+        .card-soft {
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            border: 1px solid var(--card-border);
+            padding: 1.05rem 1.2rem;
+            margin-bottom: 1.2rem;
+        }
+
+        .stat-value {
+            font-size: 1.35rem;
+            font-weight: 700;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: #6b7280;
+        }
+
+        .badge-soft-danger {
+            background-color: #fef2f2;
+            color: #b91c1c;
+            border-radius: 999px;
+            padding: 0.12rem 0.6rem;
+            font-size: 0.75rem;
+        }
+
+        .table {
+            border-collapse: separate;
+            border-spacing: 0 0.25rem;
+        }
+
+        .table > :not(caption) > * > * {
+            border-bottom-color: transparent;
+        }
+
+        .table thead tr {
+            border-bottom: none;
+        }
+
+        /* Buttons / inputs */
+        .btn-soft-primary {
+            background-color: #ecfdf5;
+            color: var(--sidebar-accent);
+            border-radius: 999px;
+            border: 1px solid #bbf7d0;
+            font-size: 0.9rem;
+            padding: 0.5rem 1.1rem;
+            font-weight: 500;
+        }
+
+        .btn-soft-primary:hover {
+            background-color: #d1fae5;
+            color: #059669;
+        }
+
+        .btn-soft-danger {
+            background-color: #fef2f2;
+            color: #b91c1c;
+            border-radius: 999px;
+            border: 1px solid #fecaca;
+            font-size: 0.9rem;
+            padding: 0.45rem 1rem;
+            font-weight: 500;
+        }
+
+        .btn-soft-danger:hover {
+            background-color: #fee2e2;
+        }
+
+        .btn-outline-secondary {
+            border-radius: 999px;
+            font-size: 0.9rem;
+            padding: 0.45rem 1.1rem;
+        }
+
+        .btn {
+            border-radius: 999px;
+        }
+
+        .form-control,
+        .form-select {
+            border-radius: 999px;
+            border-color: #e5e7eb;
+            font-size: 0.9rem;
+            padding: 0.55rem 0.9rem;
+        }
+
+        .form-control:focus,
+        .form-select:focus {
+            box-shadow: 0 0 0 1px #a7f3d0;
+            border-color: #6ee7b7;
+        }
+
+        .alert {
+            border-radius: 999px;
+            border: none;
+            font-size: 0.85rem;
+            margin-bottom: 1rem;
+        }
+
+        .badge-status {
+            border-radius: 999px;
+            font-size: 0.78rem;
+            padding: 0.18rem 0.7rem;
+            display: inline-block;
+        }
+        .badge-status-instock {
+            background-color: #ecfdf5;
+            color: #166534;
+        }
+        .badge-status-low {
+            background-color: #fef9c3;
+            color: #854d0e;
+        }
+        .badge-status-out {
+            background-color: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .action-btn {
+            border-radius: 999px;
+            border: 1px solid #e5e7eb;
+            font-size: 0.82rem;
+            padding: 0.3rem 0.9rem;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            background-color: #ffffff;
+        }
+        .action-btn:hover {
+            background-color: #f3f4f6;
+        }
+        .action-btn-primary {
+            border-color: #bbf7d0;
+            background-color: #ecfdf5;
+            color: #059669;
+        }
+        .action-btn-primary:hover {
+            background-color: #d1fae5;
+        }
+        .action-btn-secondary {
+            border-color: #e5e7eb;
+            color: #374151;
+        }
+
+        .hamburger-btn {
+            border-radius: 999px;
+            border: none;              /* remove border lines around three-line icon */
+            padding: 0.35rem 0.7rem;
+            background-color: #ffffff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.3rem;
+            box-shadow: none;          /* ensure no outline/shadow */
+        }
+
+        .hamburger-icon {
+            width: 18px;
+            height: 14px;
+            position: relative;
+        }
+
+        .hamburger-icon span {
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 2px;
+            border-radius: 999px;
+            background-color: #111827;
+        }
+
+        .hamburger-icon span:nth-child(1) { top: 0; }
+        .hamburger-icon span:nth-child(2) { top: 6px; }
+        .hamburger-icon span:nth-child(3) { top: 12px; }
+
+        .dataTables_filter {
+            margin-bottom: 0.5rem;
+            text-align: right;
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .dataTables_filter label {
+            font-size: 0.85rem;
+            color: #6b7280;
+            display: flex;
+            align-items: center;
+            margin-bottom: 0;
+        }
+
+        .dataTables_filter input[type="search"] {
+            border-radius: 999px;
+            border: 1px solid #e5e7eb;
+            padding: 0.45rem 1rem;
+            font-size: 0.92rem;
+            min-width: 230px;
+            outline: none;
+        }
+
+        .dataTables_filter input[type="search"]:focus {
+            box-shadow: 0 0 0 1px #a7f3d0;
+            border-color: #6ee7b7;
+        }
+
+        .sidebar-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.3);
+            display: none;
+            z-index: 1030;
+        }
+
+        body.sidebar-open .sidebar-backdrop {
+            display: block;
+        }
+
+        /* Empty state styling */
+        .empty-state {
+            padding: 3rem 1rem;
+            text-align: center;
+            border: none;
+            background: transparent;
+        }
+
+        .empty-state-icon {
+            width: 64px;
+            height: 64px;
+            margin: 0 auto 1rem;
+            opacity: 0.2;
+            display: block;
+        }
+
+        .empty-state-title {
+            font-size: 1.25rem;
+            font-weight: 500;
+            color: #6b7280;
+            margin-bottom: 0.5rem;
+        }
+
+        .empty-state-description {
+            color: #9ca3af;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        /* ---------- Mobile ---------- */
+        @media (max-width: 991.98px) {
+            .sidebar {
+                transform: translateX(-100%);
+                padding-bottom: 5rem; /* Extra space for footer */
+            }
+
+            body.sidebar-open .sidebar {
+                transform: translateX(0);
+            }
+
+            .main-content {
+                margin-left: 0;
+                width: 100%;
+                padding: 1.2rem 1.1rem 1.5rem;
+            }
+
+            .top-bar {
+                margin-bottom: 1rem;
+            }
+
+            .page-title {
+                font-size: 1.45rem;
+            }
+        }
+
+        @media (max-width: 575.98px) {
+            body {
+                font-size: 1rem;
+            }
+
+            .page-title {
+                font-size: 1.4rem;
+            }
+
+            .card-soft {
+                border-radius: 14px;
+                padding: 0.95rem 0.95rem;
+            }
+
+            .table-responsive {
+                font-size: 0.95rem;
+            }
+
+            .btn-soft-primary,
+            .btn-soft-danger,
+            .btn,
+            .action-btn {
+                font-size: 0.9rem;
+            }
+
+            .stat-label {
+                font-size: 0.9rem;
+            }
+
+            .small {
+                font-size: 0.82rem;
+            }
+
+            .dataTables_filter {
+                width: 100% !important;
+                text-align: left !important;
+                margin: 0 0 0.75rem 0 !important;
+                justify-content: center;
+            }
+
+            .dataTables_filter label {
+                width: 100% !important;
+                display: block !important;
+                text-align: left !important;
+                justify-content: center;
+            }
+
+            .dataTables_filter input[type="search"] {
+                width: 100% !important;
+                max-width: 480px;
+                margin: 0.4rem auto 0 auto !important;
+                display: block !important;
+                font-size: 0.95rem;
+                padding: 0.55rem 1rem;
+                min-width: 0;
+            }
+            
+            /* Ensure Admin & Logout sit slightly higher (fully visible) on small mobiles */
+            .sidebar-footer {
+                margin-bottom: 2.8rem;  /* move profile + logout slightly up from bottom */
+                padding-bottom: 0.6rem;
+            }
+        }
+    </style>
+
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+<div class="app-wrapper">
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <img
+                src="https://i.ibb.co/CKHMgsmw/logo-1-removebg-preview.png"
+                alt="Project Logo"
+                class="sidebar-logo-img"
+            >
+        </div>
+
+        <ul class="nav-links">
+            <li>
+                <a href="{{ url_for('index') }}"
+                   class="nav-link-item {% if request.path == '/' %}active{% endif %}">
+                    <i data-lucide="layout-dashboard" class="nav-icon"></i>
+                    <span>Dashboard</span>
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('labs') }}"
+                   class="nav-link-item {% if request.path.startswith('/labs') %}active{% endif %}">
+                    <i data-lucide="graduation-cap" class="nav-icon"></i>
+                    <span>Labs</span>
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('categories') }}"
+                   class="nav-link-item {% if request.path.startswith('/categories') %}active{% endif %}">
+                    <i data-lucide="folder-kanban" class="nav-icon"></i>
+                    <span>Categories</span>
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('components') }}"
+                   class="nav-link-item {% if request.path.startswith('/components') %}active{% endif %}">
+                    <i data-lucide="boxes" class="nav-icon"></i>
+                    <span>Components</span>
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('transactions') }}"
+                   class="nav-link-item {% if request.path.startswith('/transactions') %}active{% endif %}">
+                    <i data-lucide="arrow-left-right" class="nav-icon"></i>
+                    <span>Transactions</span>
+                </a>
+            </li>
+
+            {% if session.get('role') == 'admin' %}
+            <li>
+                <a href="{{ url_for('trainers') }}"
+                   class="nav-link-item {% if request.path.startswith('/trainers') %}active{% endif %}">
+                    <i data-lucide="users" class="nav-icon"></i>
+                    <span>Trainers</span>
+                </a>
+            </li>
+            {% endif %}
+        </ul>
+
+        <div class="sidebar-footer">
+            <div class="sidebar-footer-inner">
+                <div class="sidebar-profile">
+                    <div class="sidebar-profile-badge">
+                        <i data-lucide="user" class="nav-icon" style="margin-right:0;"></i>
+                    </div>
+                    <span class="sidebar-profile-name">
+                        {{ session.get('username', 'Admin') }}
+                    </span>
+                </div>
+
+                <a href="{{ url_for('logout') }}" class="logout-icon-btn" title="Logout">
+                    <i data-lucide="log-out" class="nav-icon"></i>
+                </a>
+            </div>
+        </div>
+    </aside>
+
+    <div class="sidebar-backdrop d-lg-none"></div>
+
+    <main class="main-content">
+        <div class="top-bar">
+            <div class="d-flex align-items-center gap-2">
+                <button
+                    type="button"
+                    class="hamburger-btn d-lg-none"
+                    id="sidebarToggle"
+                    aria-label="Toggle navigation"
+                >
+                    <div class="hamburger-icon">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+                </button>
+                <div>
+                    <div class="page-title">
+                        {% block page_title %}Dashboard{% endblock %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="mb-3">
+              {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                  {{ message }}
+                  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script
+  src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+></script>
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<script>
+    // Initialize DataTables for generic .datatable tables
+    $(document).ready(function () {
+        $('.datatable').DataTable({
+            paging: false,
+            info: false,
+            lengthChange: false,
+            order: []
+        });
+    });
+
+    // DataTables search placeholder
+    $(document).on('init.dt', function (e, settings) {
+        const $wrapper = $(settings.nTableWrapper);
+        const $filter = $wrapper.find('.dataTables_filter');
+        const $input = $filter.find('input[type="search"]');
+        const $label = $filter.find('label');
+
+        $input.attr('placeholder', 'Search here.....');
+
+        $label.contents().filter(function () {
+            return this.nodeType === 3;
+        }).remove();
+    });
+
+    // Mobile sidebar toggle
+    document.addEventListener('DOMContentLoaded', function () {
+        const toggleBtn = document.getElementById('sidebarToggle');
+        const backdrop = document.querySelector('.sidebar-backdrop');
+        const navLinks = document.querySelectorAll('.sidebar .nav-link-item');
+        const sidebar = document.querySelector('.sidebar');
+
+        function openSidebar() {
+            document.body.classList.add('sidebar-open');
+        }
+
+        function closeSidebar() {
+            document.body.classList.remove('sidebar-open');
+        }
+
+        if (toggleBtn) {
+            toggleBtn.addEventListener('click', function () {
+                if (document.body.classList.contains('sidebar-open')) {
+                    closeSidebar();
+                } else {
+                    openSidebar();
+                }
+            });
+        }
+
+        if (backdrop) {
+            backdrop.addEventListener('click', closeSidebar);
+        }
+
+        // Close sidebar when clicking outside of it
+        document.addEventListener('click', function (event) {
+            const isClickInsideSidebar = sidebar.contains(event.target);
+            const isClickOnToggle = toggleBtn && toggleBtn.contains(event.target);
+            
+            if (document.body.classList.contains('sidebar-open') && 
+                !isClickInsideSidebar && 
+                !isClickOnToggle) {
+                closeSidebar();
+            }
+        });
+
+        navLinks.forEach(function (link) {
+            link.addEventListener('click', function () {
+                if (window.innerWidth < 992) {
+                    closeSidebar();
+                }
+            });
+        });
+
+        window.addEventListener('resize', function () {
+            if (window.innerWidth >= 992) {
+                closeSidebar();
+            }
+        });
+
+        if (window.lucide) {
+            lucide.createIcons();
+        }
+    });
+</script>
+
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,587 @@
+{% extends "base.html" %}
+
+{% block title %}Transactions{% endblock %}
+{% block page_title %}Transactions{% endblock %}
+
+{% block extra_head %}
+<style>
+    /* --- CSS for Side-by-Side Search & Filter on mobile (DataTables) --- */
+
+    #statusFilter {
+        min-width: 180px;
+        margin-left: 0.5rem;
+        height: 38px;
+        border-radius: 999px;
+    }
+
+    @media (max-width: 575.98px) {
+        .dataTables_filter {
+            display: flex !important;
+            flex-direction: row !important;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+
+        .dataTables_filter label {
+            flex: 1;
+            width: 100%;
+            margin: 0 !important;
+        }
+
+        .dataTables_filter input[type="search"] {
+            width: 100% !important;
+            margin: 0 !important;
+            border-radius: 999px;
+            height: 40px;
+        }
+
+        #statusFilter {
+            flex: 1;
+            width: 100% !important;
+            margin: 0 !important;
+            border-radius: 999px;
+            height: 40px;
+        }
+
+        /* Mobile header search next to Add Transaction */
+        #mobileTxnSearch {
+            flex: 1 1 0;
+            min-width: 0;
+            height: 40px;
+            border-radius: 999px;
+            font-size: 0.9rem;
+        }
+
+        /* Mobile-only card style for transactions, like components page */
+        .txn-mobile-card {
+            border-radius: 16px;
+            border: 1px solid #e5e7eb;
+            padding: 0.9rem 1rem;
+            margin-bottom: 0.75rem;
+            background-color: #ffffff;
+        }
+
+        .txn-mobile-title {
+            font-weight: 600;
+            font-size: 1rem;
+            color: #111827;
+        }
+
+        .txn-mobile-meta {
+            font-size: 0.85rem;
+            color: #6b7280;
+            margin-top: 0.15rem;
+        }
+
+        .txn-mobile-actions {
+            display: flex;
+            gap: 0.45rem;
+            margin-top: 0.5rem;
+        }
+
+        .txn-mobile-actions .action-btn,
+        .txn-mobile-actions .btn {
+            flex: 1 1 0;
+            width: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            padding: 0.35rem 0.75rem;
+            border-radius: 999px;
+        }
+
+        .txn-mobile-actions form {
+            flex: 1 1 0;
+            margin: 0;
+        }
+
+        /* Mobile width for filter popover */
+        .txn-filter-popover {
+            right: 0.25rem;
+            left: auto;
+            width: calc(100vw - 2rem);
+        }
+    }
+
+    /* Desktop/tablet – grid borders, no arrows, search on header row */
+    @media (min-width: 576px) {
+        
+        /* The container that creates the curved/oval shape */
+        .table-rounded-container {
+            border-radius: 24px; /* Strong curve */
+            border: 1px solid #d1d5db;
+            overflow: hidden; /* Clips the table corners */
+            background: #ffffff;
+            margin-bottom: 1rem;
+            /* No box-shadow as requested */
+        }
+
+        #transactionsTable {
+            width: 100%;
+            margin-bottom: 0 !important;
+            border-collapse: collapse !important;
+            background: #ffffff;
+        }
+
+        /* Internal Grid Lines Only */
+        #transactionsTable th,
+        #transactionsTable td {
+            border: 1px solid #e5e7eb !important; /* Lighter grid lines */
+            padding: 12px 16px; /* Spacious padding */
+            vertical-align: middle;
+        }
+
+        /* Remove outer borders so they don't clash with the rounded container */
+        #transactionsTable tr:first-child th { border-top: 0 !important; }
+        #transactionsTable tr:last-child td { border-bottom: 0 !important; }
+        #transactionsTable tr th:first-child, #transactionsTable tr td:first-child { border-left: 0 !important; }
+        #transactionsTable tr th:last-child, #transactionsTable tr td:last-child { border-right: 0 !important; }
+
+        #transactionsTable thead th {
+            background-color: #f8fafc;
+            font-weight: 600;
+            text-align: left;
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            letter-spacing: 0.05em;
+            color: #475569;
+        }
+
+        /* Remove DataTables sort arrows for transactions table */
+        #transactionsTable.dataTable thead .sorting,
+        #transactionsTable.dataTable thead .sorting_asc,
+        #transactionsTable.dataTable thead .sorting_desc {
+            background-image: none !important;
+        }
+        #transactionsTable.dataTable thead .sorting:before,
+        #transactionsTable.dataTable thead .sorting:after,
+        #transactionsTable.dataTable thead .sorting_asc:before,
+        #transactionsTable.dataTable thead .sorting_asc:after,
+        #transactionsTable.dataTable thead .sorting_desc:before,
+        #transactionsTable.dataTable thead .sorting_desc:after {
+            display: none !important;
+            content: "" !important;
+        }
+
+        /* Desktop: search beside Add Transaction button */
+        #transactionsHeaderRight {
+            gap: 0.75rem;
+        }
+
+        #transactionsHeaderRight .dataTables_filter {
+            margin-bottom: 0 !important;
+            display: flex;
+            align-items: center;
+        }
+
+        #transactionsHeaderRight .dataTables_filter label {
+            margin-bottom: 0;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        #transactionsHeaderRight .dataTables_filter input[type="search"] {
+            min-width: 220px;
+            margin: 0;
+            border-radius: 999px;
+            height: 36px;
+            font-size: 0.9rem;
+            border: 1px solid #d1d5db;
+            padding-left: 15px;
+        }
+    }
+
+    /* Filter icon button + popover (desktop & mobile) */
+    .filter-toggle-btn {
+        width: 38px;
+        height: 38px;
+        border-radius: 999px;
+        border: 1px solid #e5e7eb;
+        background-color: #ffffff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+    }
+
+    .filter-toggle-btn:hover {
+        background-color: #f3f4f6;
+    }
+
+    .txn-filter-popover {
+        position: absolute;
+        right: 0;
+        top: 110%;
+        z-index: 1050;
+        width: 260px;
+        border-radius: 16px;
+        border: 1px solid #e5e7eb;
+        background-color: #ffffff;
+        padding: 0.75rem 0.9rem;
+        box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+    }
+
+    .txn-filter-popover-title {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #111827;
+        margin-bottom: 0.35rem;
+    }
+
+    .txn-filter-popover small {
+        font-size: 0.78rem;
+        color: #6b7280;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <div class="stat-label mb-1">All Transactions</div>
+        <div class="small text-muted">
+            Issued: {{ status_counts.get('Issued', 0) }} ·
+            Partially Returned: {{ status_counts.get('Partially Returned', 0) }} ·
+            Completed: {{ status_counts.get('Completed', 0) }}
+        </div>
+    </div>
+
+    <div id="transactionsHeaderRight"
+         class="d-flex align-items-center gap-2 ms-auto flex-wrap position-relative">
+        <a href="{{ url_for('add_transaction') }}" class="btn btn-soft-primary">
+            Add Transaction
+        </a>
+
+        <input
+            type="text"
+            id="mobileTxnSearch"
+            class="form-control d-sm-none"
+            placeholder="Search transactions..."
+        >
+
+        <button type="button"
+                class="filter-toggle-btn"
+                id="toggleStatusFilterBtn"
+                title="Filter by Status">
+            <i data-lucide="filter" class="nav-icon" style="margin-right:0;"></i>
+        </button>
+
+        <div id="statusFilterPopover" class="txn-filter-popover d-none">
+            <div class="txn-filter-popover-title">
+                Filter by Status
+            </div>
+            <small>Select a status to filter transactions.</small>
+            <div class="mt-2" id="statusFilterContainer">
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="statusFilterTemplate" class="d-none">
+    <select id="statusFilter" class="form-select form-select-sm">
+        <option value="">All Statuses</option>
+        <option value="Issued">Issued</option>
+        <option value="Partially Returned">Partially Returned</option>
+        <option value="Completed">Completed</option>
+    </select>
+</div>
+
+{% if transactions %}
+    <div class="d-none d-sm-block">
+        <div class="table-rounded-container">
+            <table class="table align-middle" id="transactionsTable">
+                <thead>
+                <tr>
+                    <th class="text-nowrap d-none d-md-table-cell">Issue Date (IST)</th>
+                    <th>Component / Summary</th>
+                    <th class="d-none d-lg-table-cell">Quantities & Last Action</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for t in transactions %}
+                    {% set issued = t.qty_issued or 0 %}
+                    {% set returned = t.qty_returned or 0 %}
+                    {% set pending = t.pending_qty or (issued - returned) %}
+                    <tr>
+                        <td class="text-nowrap small d-none d-md-table-cell">
+                            {% if t.issue_date %}
+                                {{ t.issue_date.strftime('%d %b %Y, %I:%M %p') }}
+                            {% elif t.date %}
+                                {{ t.date.strftime('%d %b %Y, %I:%M %p') }}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <div class="fw-semibold">
+                                {{ t.component.name if t.component else 'Unknown component' }}
+                            </div>
+
+                            <div class="d-md-none mt-1">
+                                <div class="small text-muted">
+                                    {% if t.issue_date %}
+                                        {{ t.issue_date.strftime('%d %b %Y, %I:%M %p') }}
+                                    {% elif t.date %}
+                                        {{ t.date.strftime('%d %b %Y, %I:%M %p') }}
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </div>
+                                <div class="small text-muted">
+                                    Pending: {{ pending }} · Status: {{ t.status or 'Issued' }}
+                                </div>
+                                <div class="small text-muted">
+                                    {{ t.person_name or '-' }}
+                                    {% if t.campus %}
+                                        · {{ t.campus }}
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <div class="small text-muted d-none d-md-block">
+                                Lab: {{ t.lab.name if t.lab else '-' }} · Campus: {{ t.campus or '-' }}
+                            </div>
+                        </td>
+
+                        <td class="small d-none d-lg-table-cell">
+                            <div><strong>Issued:</strong> {{ issued }}</div>
+                            <div class="text-muted">
+                                Returned: {{ returned }} · Pending: {{ pending }}
+                            </div>
+                            <div class="text-muted">
+                                Last: 
+                                {% if t.last_action %}
+                                    {{ t.last_action|capitalize }}
+                                {% else %}
+                                    Issue
+                                {% endif %}
+                            </div>
+                        </td>
+
+                        <td>
+                            {% set st = t.status or 'Issued' %}
+                            {% if st == 'Completed' %}
+                                <span class="badge-status badge-status-instock">
+                                    Done / Completed
+                                </span>
+                            {% elif st == 'Partially Returned' %}
+                                <span class="badge-status badge-status-low">
+                                    Pending {{ pending }}
+                                </span>
+                            {% else %}
+                                <span class="badge-status badge-status-out">
+                                    Issued
+                                </span>
+                            {% endif %}
+                            <span class="d-none status-raw">{{ st }}</span>
+                        </td>
+
+                        <td>
+                            <div class="d-flex flex-wrap gap-1">
+                                <a href="{{ url_for('view_transaction', transaction_id=t.id) }}"
+                                   class="action-btn action-btn-secondary">
+                                    View
+                                </a>
+                                <a href="{{ url_for('edit_transaction', transaction_id=t.id) }}"
+                                   class="action-btn action-btn-primary d-none d-sm-inline-flex">
+                                    Edit / Return
+                                </a>
+                                <form method="post"
+                                      action="{{ url_for('delete_transaction', transaction_id=t.id) }}"
+                                      onsubmit="return confirm('Delete this transaction? This may affect stock history.');">
+                                    <button type="submit" class="btn btn-soft-danger">
+                                        Delete
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="d-block d-sm-none">
+        {% for t in transactions %}
+            {% set issued = t.qty_issued or 0 %}
+            {% set returned = t.qty_returned or 0 %}
+            {% set pending = t.pending_qty or (issued - returned) %}
+            {% set st = t.status or 'Issued' %}
+            <div class="txn-mobile-card txn-mobile-item"
+                 data-status="{{ st }}">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div class="txn-mobile-title">
+                        {{ t.component.name if t.component else 'Unknown component' }}
+                    </div>
+                    <div>
+                        {% if st == 'Completed' %}
+                            <span class="badge-status badge-status-instock" style="font-size:0.75rem;">
+                                Completed
+                            </span>
+                        {% elif st == 'Partially Returned' %}
+                            <span class="badge-status badge-status-low" style="font-size:0.75rem;">
+                                Pending {{ pending }}
+                            </span>
+                        {% else %}
+                            <span class="badge-status badge-status-out" style="font-size:0.75rem;">
+                                Issued
+                            </span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="txn-mobile-meta">
+                    Issued: {{ issued }} · Returned: {{ returned }} · Pending: {{ pending }}
+                </div>
+
+                <div class="txn-mobile-meta">
+                    {{ t.person_name or '-' }}
+                    {% if t.campus %}
+                        · {{ t.campus }}
+                    {% endif %}
+                </div>
+
+                <div class="txn-mobile-meta">
+                    {% if t.issue_date %}
+                        {{ t.issue_date.strftime('%d %b %Y, %I:%M %p') }}
+                    {% elif t.date %}
+                        {{ t.date.strftime('%d %b %Y, %I:%M %p') }}
+                    {% else %}
+                        Date: -
+                    {% endif %}
+                </div>
+
+                <div class="txn-mobile-actions">
+                    <a href="{{ url_for('view_transaction', transaction_id=t.id) }}"
+                       class="action-btn action-btn-secondary">
+                        View
+                    </a>
+                    <a href="{{ url_for('edit_transaction', transaction_id=t.id) }}"
+                       class="action-btn action-btn-primary">
+                        Edit / Return
+                    </a>
+                    <form method="post"
+                          action="{{ url_for('delete_transaction', transaction_id=t.id) }}"
+                          onsubmit="return confirm('Delete this transaction? This may affect stock history.');">
+                        <button type="submit" class="btn btn-soft-danger">
+                            Delete
+                        </button>
+                    </form>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="empty-state">
+        <i data-lucide="arrow-left-right" class="empty-state-icon"></i>
+        <h5 class="empty-state-title">No transactions found</h5>
+        <p class="empty-state-description">
+            There are no transactions recorded yet. Click "Add Transaction" to create one.
+        </p>
+    </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    $(document).ready(function () {
+        const txTable = $('#transactionsTable').DataTable({
+            paging: false,
+            info: false,
+            lengthChange: false,
+            order: [[0, 'desc']]
+        });
+
+        const STATUS_COL = 3;
+
+        const dtWrapper = $('#transactionsTable').closest('.dataTables_wrapper');
+        const dtFilter = dtWrapper.find('.dataTables_filter');
+
+        const template = $('#statusFilterTemplate');
+        const $filterBtn = $('#toggleStatusFilterBtn');
+        const $filterPopover = $('#statusFilterPopover');
+        const $filterContainer = $('#statusFilterContainer');
+
+        // Move DataTables search next to "Add Transaction" on desktop
+        if (window.innerWidth >= 576 && dtFilter.length) {
+            $('#transactionsHeaderRight').append(dtFilter);
+        }
+
+        // Inject status select into popover container
+        let $statusSelect = null;
+        if (template.length) {
+            $statusSelect = template.find('#statusFilter').detach();
+            template.remove();
+            $filterContainer.append($statusSelect);
+        }
+
+        // Toggle filter popover on icon click
+        $filterBtn.on('click', function (e) {
+            e.stopPropagation();
+            $filterPopover.toggleClass('d-none');
+        });
+
+        // Close filter popover when clicking outside
+        $(document).on('click', function (e) {
+            if (!$(e.target).closest('#statusFilterPopover').length &&
+                !$(e.target).closest('#toggleStatusFilterBtn').length) {
+                $filterPopover.addClass('d-none');
+            }
+        });
+
+        // Status dropdown filtering for table + mobile cards
+        if ($statusSelect) {
+            $statusSelect.on('change', function () {
+                const status = $(this).val();
+
+                // Desktop DataTable filter
+                if (status) {
+                    txTable.column(STATUS_COL).search(status, true, false).draw();
+                } else {
+                    txTable.column(STATUS_COL).search('', true, false).draw();
+                }
+
+                // Mobile cards filter by data-status
+                $('.txn-mobile-item').each(function () {
+                    const cardStatus = $(this).data('status');
+                    if (!status || cardStatus === status) {
+                        $(this).show();
+                    } else {
+                        $(this).hide();
+                    }
+                });
+            });
+        }
+
+        // MOBILE: simple text search for card list
+        const mobileSearch = $('#mobileTxnSearch');
+        if (mobileSearch.length) {
+            mobileSearch.on('input', function () {
+                const query = $(this).val().toLowerCase();
+                $('.txn-mobile-item').each(function () {
+                    const text = $(this).text().toLowerCase();
+                    if (text.indexOf(query) !== -1) {
+                        $(this).show();
+                    } else {
+                        $(this).hide();
+                    }
+                });
+            });
+        }
+        
+        // Ensure Lucide icons are created
+        if (window.lucide) {
+            lucide.createIcons();
+        }
+    });
+</script>
+{% endblock %}

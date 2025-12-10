@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}Assign Labs{% endblock %}
+{% block page_title %}Assign Labs – {{ trainer.username }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card-soft">
+            <div class="stat-label mb-2">Assign Labs to Trainer</div>
+            <p class="small text-muted mb-3">
+                Trainer: <strong>{{ trainer.name }}</strong> ({{ trainer.username }})
+            </p>
+            <form method="POST">
+                <div class="mb-3">
+                    {% if all_labs %}
+                        {% for lab in all_labs %}
+                            <div class="form-check mb-2">
+                                <input class="form-check-input"
+                                       type="checkbox"
+                                       id="lab_{{ lab.id }}"
+                                       name="lab_ids"
+                                       value="{{ lab.id }}"
+                                       {% if lab.id in assigned_ids %}checked{% endif %}>
+                                <label class="form-check-label small" for="lab_{{ lab.id }}">
+                                    {{ lab.name }}
+                                    {% if lab.location %}
+                                        <span class="text-muted"> – {{ lab.location }}</span>
+                                    {% endif %}
+                                </label>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="text-muted small">No labs available.</div>
+                    {% endif %}
+                </div>
+                <div class="d-flex justify-content-between">
+                    <a href="{{ url_for('trainers') }}" class="btn btn-outline-secondary">Cancel</a>
+                    <button type="submit" class="btn-soft-primary">Save Assignments</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

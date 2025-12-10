@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}Export Components{% endblock %}
+{% block page_title %}Export Components{% endblock %}
+
+{% block content %}
+<div class="card-soft">
+    <h6 class="mb-3">Download components as CSV / Excel</h6>
+    <p class="small text-muted mb-3">
+        Use the filters below to export exactly what you need:
+        <br>
+        • <strong>Lab</strong> – export all components from a particular lab or from all labs.<br>
+        • <strong>Category</strong> – export all components under a particular category.<br>
+        • <strong>Stock Status</strong> – export only In Stock / Low Stock / Out of Stock components.<br>
+        Leave everything as <strong>All</strong> to download the entire inventory.
+    </p>
+
+    <form method="post" class="row g-3 align-items-end">
+        <!-- Lab Filter -->
+        <div class="col-md-4">
+            <label class="form-label small">Lab</label>
+            <select name="lab_id" class="form-select">
+                <option value="">All Labs</option>
+                {% for lab in labs %}
+                    <option value="{{ lab.id }}">{{ lab.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- Category Filter -->
+        <div class="col-md-4">
+            <label class="form-label small">Category</label>
+            <select name="category_id" class="form-select">
+                <option value="">All Categories</option>
+                {% for cat in categories %}
+                    <option value="{{ cat.id }}">{{ cat.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- Stock Status Filter -->
+        <div class="col-md-4">
+            <label class="form-label small">Stock Status</label>
+            <select name="stock_filter" class="form-select">
+                <option value="all">All</option>
+                <option value="instock">In Stock</option>
+                <option value="low">Low Stock</option>
+                <option value="out">Out of Stock</option>
+            </select>
+        </div>
+
+        <!-- Format + Download -->
+        <div class="col-md-3">
+            <label class="form-label small">Format</label>
+            <select name="format" class="form-select">
+                <option value="csv">CSV (.csv)</option>
+                <option value="xlsx">Excel (.xlsx)</option>
+            </select>
+        </div>
+
+        <div class="col-md-3 d-flex align-items-end">
+            <button type="submit" class="btn btn-soft-primary w-100">
+                Download
+            </button>
+        </div>
+
+        <div class="col-md-6 d-flex align-items-end justify-content-md-end">
+            <a href="{{ url_for('components') }}" class="btn btn-outline-secondary w-100 w-md-auto">
+                Back to Components
+            </a>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Component{% endblock %}
+{% block page_title %}Edit Component – {{ component.name }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8 col-md-10">
+        <div class="card-soft">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="stat-label">
+                    Update details for <strong>{{ component.name }}</strong>
+                </div>
+                <a href="{{ url_for('components') }}" class="btn btn-outline-secondary btn-sm">
+                    Back to Components
+                </a>
+            </div>
+
+            <!-- Quick status summary -->
+            <div class="row g-2 mb-3">
+                <div class="col-6 col-md-3">
+                    <div class="small text-muted">Initial Qty</div>
+                    <div class="fw-semibold">
+                        {{ component.initial_quantity if component.initial_quantity is not none else (component.quantity or 0) }}
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="small text-muted">Physical Qty</div>
+                    <div class="fw-semibold">
+                        {{ component.quantity or 0 }}
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="small text-muted">Damaged Qty</div>
+                    <div class="fw-semibold">
+                        {{ component.damaged_quantity or 0 }}
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="small text-muted">Available (Usable)</div>
+                    <div class="fw-semibold">
+                        {{ component.available_quantity }}
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="small text-muted">Added On</div>
+                    <div class="fw-semibold">
+                        {{ component.date_added.strftime('%d %b %Y %H:%M') if component.date_added else '-' }}
+                    </div>
+                </div>
+            </div>
+
+            <hr class="mb-3" />
+
+            <form method="post" novalidate>
+                <div class="row g-3">
+                    <!-- Name -->
+                    <div class="col-md-6">
+                        <label class="form-label small text-muted mb-1">
+                            Component Name <span class="text-danger">*</span>
+                        </label>
+                        <input
+                            type="text"
+                            name="name"
+                            class="form-control"
+                            value="{{ component.name }}"
+                            required
+                        >
+                    </div>
+
+                    <!-- Type -->
+                    <div class="col-md-6">
+                        <label class="form-label small text-muted mb-1">Component Type</label>
+                        <input
+                            type="text"
+                            name="component_type"
+                            class="form-control"
+                            value="{{ component.component_type or '' }}"
+                            placeholder="e.g. Board, Sensor, Tool"
+                        >
+                    </div>
+
+                    <!-- Lab -->
+                    <div class="col-md-6">
+                        <label class="form-label small text-muted mb-1">
+                            Lab <span class="text-danger">*</span>
+                        </label>
+                        <select name="lab_id" class="form-select" required>
+                            <option value="">Select Lab</option>
+                            {% for lab in labs %}
+                                <option value="{{ lab.id }}"
+                                    {% if component.lab_id == lab.id %}selected{% endif %}>
+                                    {{ lab.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Category -->
+                    <div class="col-md-6">
+                        <label class="form-label small text-muted mb-1">
+                            Category <span class="text-danger">*</span>
+                        </label>
+                        <select name="category_id" class="form-select" required>
+                            <option value="">Select Category</option>
+                            {% for cat in categories %}
+                                <option value="{{ cat.id }}"
+                                    {% if component.category_id == cat.id %}selected{% endif %}>
+                                    {% if cat.lab %}[{{ cat.lab.name }}] {% endif %}{{ cat.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Initial Quantity -->
+                    <div class="col-md-4 col-6">
+                        <label class="form-label small text-muted mb-1">Initial Quantity</label>
+                        <input
+                            type="number"
+                            name="initial_quantity"
+                            class="form-control"
+                            min="0"
+                            value="{{ component.initial_quantity if component.initial_quantity is not none else (component.quantity or 0) }}"
+                        >
+                        <div class="small text-muted mt-1">
+                            Original / starting quantity for tracking.
+                        </div>
+                    </div>
+
+                    <!-- Current Physical Quantity -->
+                    <div class="col-md-4 col-6">
+                        <label class="form-label small text-muted mb-1">
+                            Current Physical Quantity <span class="text-danger">*</span>
+                        </label>
+                        <input
+                            type="number"
+                            name="quantity"
+                            class="form-control"
+                            min="0"
+                            value="{{ component.quantity or 0 }}"
+                            required
+                        >
+                        <div class="small text-muted mt-1">
+                            Total pieces present in lab (including damaged).
+                        </div>
+                    </div>
+
+                    <!-- Damaged Quantity -->
+                    <div class="col-md-4 col-6">
+                        <label class="form-label small text-muted mb-1">Damaged Quantity</label>
+                        <input
+                            type="number"
+                            name="damaged_quantity"
+                            class="form-control"
+                            min="0"
+                            value="{{ component.damaged_quantity or 0 }}"
+                        >
+                        <div class="small text-muted mt-1">
+                            Usable quantity = Physical − Damaged.
+                        </div>
+                    </div>
+
+                    <!-- Min Stock Level -->
+                    <div class="col-md-4 col-6">
+                        <label class="form-label small text-muted mb-1">Minimum Stock Level</label>
+                        <input
+                            type="number"
+                            name="min_stock_level"
+                            class="form-control"
+                            min="0"
+                            value="{{ component.min_stock_level or 0 }}"
+                        >
+                        <div class="small text-muted mt-1">
+                            Below this, it will be shown as Low Stock.
+                        </div>
+                    </div>
+
+                    <!-- Unit -->
+                    <div class="col-md-4 col-6">
+                        <label class="form-label small text-muted mb-1">Unit</label>
+                        <input
+                            type="text"
+                            name="unit"
+                            class="form-control"
+                            value="{{ component.unit or '' }}"
+                            placeholder="e.g. pcs, set, box"
+                        >
+                    </div>
+
+                    <!-- Description -->
+                    <div class="col-12">
+                        <label class="form-label small text-muted mb-1">Description</label>
+                        <textarea
+                            name="description"
+                            class="form-control"
+                            rows="3"
+                            style="border-radius: 16px;"
+                            placeholder="Short description, notes, version, etc."
+                        >{{ component.description or '' }}</textarea>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 mt-4">
+                    <a href="{{ url_for('components') }}" class="btn btn-outline-secondary">
+                        Cancel
+                    </a>
+                    <button type="submit" class="btn btn-soft-primary">
+                        Update Component
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

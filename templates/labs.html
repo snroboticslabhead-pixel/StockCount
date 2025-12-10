@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+
+{% block title %}Labs{% endblock %}
+{% block page_title %}Labs{% endblock %}
+
+{% block extra_head %}
+<style>
+    .labs-header-meta {
+        font-size: 0.85rem;
+        color: #6b7280;
+    }
+
+    /* Remove container borders / full background blending */
+    #addLabFormCard {
+        border: none !important;
+        background: transparent !important;
+        padding: 0 !important;
+    }
+
+    /* Input group simplified */
+    #addLabFormCard .form-label {
+        font-size: 0.8rem;
+        color: #6b7280;
+    }
+
+    /* Lab Cards Clean Design */
+    .lab-card {
+        border-radius: 18px;
+        border: none !important; /* Removed gray box border */
+        background: #ffffff;
+        padding: 1rem 1.1rem;
+        height: 100%;
+    }
+
+    .lab-card-header {
+        background: #f9fafb;
+        border: none !important;
+        border-radius: 14px;
+        padding: 0.75rem 0.85rem;
+        display: flex;
+        gap: 0.85rem;
+        margin-bottom: 0.75rem;
+    }
+
+    .lab-card-logo-img {
+        width: 120px;
+        object-fit: contain;
+    }
+
+    .lab-card-title {
+        color: #111827;
+        font-weight: 600;
+        font-size: 1.02rem;
+    }
+
+    .lab-card-subtitle {
+        color: #6b7280;
+        font-size: 0.83rem;
+    }
+
+    .lab-created-text {
+        font-size: 0.8rem;
+        color: #9ca3af;
+    }
+
+    .lab-chip {
+        background-color: #eff6ff;
+        font-size: 0.75rem;
+        padding: 0.15rem 0.6rem;
+        border-radius: 999px;
+        color: #1d4ed8;
+        margin-top: 0.2rem;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .lab-meta-row {
+        color: #4b5563;
+        font-size: 0.8rem;
+        margin-bottom: 0.4rem;
+    }
+
+    .lab-actions-row {
+        display: flex;
+        gap: 0.45rem;
+    }
+
+    @media (max-width: 575.98px) {
+        .lab-card-header { gap: 0.7rem; }
+        .lab-card-logo-img { width: 105px; }
+        .lab-actions-row > * { flex: 1; }
+    }
+
+    /* Empty state: NO BOX — directly background */
+    .empty-state {
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 2.5rem 1rem;
+        text-align: center;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-2 gap-2">
+    <div>
+        <div class="stat-label">Manage Labs</div>
+        <div class="labs-header-meta mt-1">
+            Total labs: <strong>{{ labs|length }}</strong>
+        </div>
+    </div>
+
+    {# Only admin can see "Add Lab" button #}
+    {% if session.get('role') == 'admin' %}
+    <button type="button" class="btn btn-soft-primary" id="toggleAddLabFormBtn">
+        Add Lab
+    </button>
+    {% endif %}
+</div>
+
+{% if session.get('role') == 'admin' %}
+<div class="mb-3 d-none" id="addLabFormCard">
+    <form method="post" class="row g-2 align-items-end">
+        <div class="col-md-3 col-sm-6">
+            <label class="form-label small">Lab Name</label>
+            <input type="text" name="name" class="form-control"
+                   placeholder="Robotics Lab" required>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <label class="form-label small">Location</label>
+            <input type="text" name="location" class="form-control"
+                   placeholder="Floor / Block">
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small">Description</label>
+            <input type="text" name="description" class="form-control"
+                   placeholder="Short description">
+        </div>
+        <div class="col-md-2 col-sm-4 ms-sm-auto">
+            <button type="submit" class="btn btn-soft-primary mt-3 w-100">
+                Save Lab
+            </button>
+        </div>
+    </form>
+</div>
+{% endif %}
+
+<div class="row g-3">
+    {% for lab in labs %}
+        {% set ns = namespace(total_stock=0) %}
+        {% for comp in lab.components %}
+            {% set ns.total_stock = ns.total_stock + (comp.quantity or 0) %}
+        {% endfor %}
+        {% set total_components = lab.components|length %}
+        {% set total_categories = lab.categories|length %}
+
+        <div class="col-12 col-md-6 col-lg-4">
+            <div class="lab-card">
+                <div class="lab-card-header">
+                    <img src="https://i.ibb.co/fzG71QGj/pngtree-free-coloring-pages-space-astronaut-cartoon-pictures-vector-png-image-6790578-removebg-previ.png"
+                         class="lab-card-logo-img" alt="Lab illustration">
+                    <div>
+                        <div class="lab-card-title">{{ lab.name }}</div>
+                        <div class="lab-card-subtitle">{{ lab.location or 'Location not set' }}</div>
+                        <div class="lab-created-text">
+                            Created: {{ lab.created_at.strftime('%d %b %Y') if lab.created_at else '-' }}
+                        </div>
+                        {% if lab.description %}
+                            <div class="lab-chip">
+                                {{ lab.description[:40] }}{% if lab.description|length > 40 %}...{% endif %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="lab-meta-row">
+                    Stock: <strong>{{ ns.total_stock }}</strong>
+                    &nbsp;·&nbsp; Components: <strong>{{ total_components }}</strong>
+                    &nbsp;·&nbsp; Categories: <strong>{{ total_categories }}</strong>
+                </div>
+
+                <div class="mt-auto">
+                    <div class="lab-actions-row">
+                        <a href="{{ url_for('lab_components', lab_id=lab.id) }}"
+                           class="action-btn action-btn-primary text-center">View</a>
+
+                        {# Edit/Delete visible only for admin #}
+                        {% if session.get('role') == 'admin' %}
+                            <a href="{{ url_for('edit_lab', lab_id=lab.id) }}"
+                               class="action-btn action-btn-secondary text-center">Edit</a>
+                            <form method="post"
+                                  action="{{ url_for('delete_lab', lab_id=lab.id) }}"
+                                  onsubmit="return confirm('Delete this lab?');">
+                                <button class="btn btn-soft-danger w-100">
+                                    Delete
+                                </button>
+                            </form>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    {% else %}
+        <div class="col-12">
+            <div class="empty-state">
+                <i data-lucide="flask-conical" class="empty-state-icon"></i>
+                <h5 class="empty-state-title">No labs added yet</h5>
+                <p class="empty-state-description">
+                    {% if session.get('role') == 'admin' %}
+                        Click "Add Lab" to create one.
+                    {% else %}
+                        No labs assigned yet. Please contact the admin.
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    $(document).ready(function () {
+        const $card = $('#addLabFormCard');
+        const $btn = $('#toggleAddLabFormBtn');
+
+        // Only bind if the button exists (admin)
+        if ($btn.length && $card.length) {
+            $btn.on('click', () => {
+                $card.toggleClass('d-none');
+                $btn.text($card.hasClass('d-none') ? 'Add Lab' : 'Close');
+            });
+        }
+
+        if (window.lucide) lucide.createIcons();
+    });
+</script>
+{% endblock %}

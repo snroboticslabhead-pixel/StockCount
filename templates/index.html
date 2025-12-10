@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block extra_head %}
+<style>
+    /* Top stat cards */
+    .dashboard-stat-card {
+        min-height: 100px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+
+    .dashboard-stat-icon {
+        width: 26px;
+        height: 26px;
+        opacity: 0.9;
+    }
+
+    .dashboard-stat-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .dashboard-stat-left {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    /* Lab overview table tweaks */
+    .lab-overview-table th,
+    .lab-overview-table td {
+        font-size: 0.85rem;
+        padding: 0.35rem 0;
+    }
+
+    .recent-activity-list {
+        max-height: 280px;
+        overflow-y: auto;
+    }
+
+    .recent-activity-list .border-bottom:last-child {
+        border-bottom: none !important;
+    }
+
+    @media (max-width: 575.98px) {
+        .dashboard-stat-card .stat-value { font-size: 1.15rem; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- FIRST ROW -->
+<div class="row g-3 mb-3">
+    <!-- Total Components -->
+    <div class="col-md-3 col-6">
+        <div class="card-soft h-100 dashboard-stat-card">
+            <div class="dashboard-stat-header">
+                <div class="dashboard-stat-left">
+                    <i data-lucide="boxes" class="dashboard-stat-icon"></i>
+                    <div class="stat-label mb-0">Total Components</div>
+                </div>
+            </div>
+            <div class="stat-value mt-2">
+                {{ stats.total_components }}
+            </div>
+        </div>
+    </div>
+
+    <!-- Pending Returns -->
+    <div class="col-md-3 col-6">
+        <div class="card-soft h-100 dashboard-stat-card">
+            <div class="dashboard-stat-header">
+                <div class="dashboard-stat-left">
+                    <i data-lucide="clock-3" class="dashboard-stat-icon"></i>
+                    <div class="stat-label mb-0">Pending Returns</div>
+                </div>
+                {% if stats.pending_returns > 0 %}
+                <span class="badge-soft-danger">Action</span>
+                {% endif %}
+            </div>
+            <div class="stat-value mt-2">
+                {{ stats.pending_returns }}
+            </div>
+        </div>
+    </div>
+
+    <!-- Low Stock -->
+    <div class="col-md-3 col-6">
+        <div class="card-soft h-100 dashboard-stat-card">
+            <div class="dashboard-stat-header">
+                <div class="dashboard-stat-left">
+                    <i data-lucide="alert-triangle" class="dashboard-stat-icon"></i>
+                    <div class="stat-label mb-0">Low Stock</div>
+                </div>
+                {% if stats.low_stock_components > 0 %}
+                <span class="badge-soft-danger">Warning</span>
+                {% endif %}
+            </div>
+            <div class="stat-value mt-2">
+                {{ stats.low_stock_components }}
+            </div>
+        </div>
+    </div>
+
+    <!-- Out of Stock -->
+    <div class="col-md-3 col-6">
+        <div class="card-soft h-100 dashboard-stat-card">
+            <div class="dashboard-stat-header">
+                <div class="dashboard-stat-left">
+                    <i data-lucide="x-circle" class="dashboard-stat-icon"></i>
+                    <div class="stat-label mb-0">Out of Stock</div>
+                </div>
+                {% if stats.out_of_stock_components > 0 %}
+                <span class="badge-soft-danger">Critical</span>
+                {% endif %}
+            </div>
+            <div class="stat-value mt-2">
+                {{ stats.out_of_stock_components }}
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- SECOND ROW - Icons Added! -->
+<div class="row g-3 mb-3">
+
+    <!-- Labs -->
+    <div class="col-sm-3 col-6">
+        <div class="card-soft text-center text-sm-start h-100">
+            <div class="dashboard-stat-left">
+                <i data-lucide="building-2" class="dashboard-stat-icon"></i>
+                <div class="stat-label mb-0">Labs</div>
+            </div>
+            <div class="stat-value fs-4 mt-2">{{ stats.total_labs }}</div>
+        </div>
+    </div>
+
+    <!-- Categories -->
+    <div class="col-sm-3 col-6">
+        <div class="card-soft text-center text-sm-start h-100">
+            <div class="dashboard-stat-left">
+                <i data-lucide="tags" class="dashboard-stat-icon"></i>
+                <div class="stat-label mb-0">Categories</div>
+            </div>
+            <div class="stat-value fs-4 mt-2">{{ stats.total_categories }}</div>
+        </div>
+    </div>
+
+    <!-- Transactions -->
+    <div class="col-sm-3 col-6">
+        <div class="card-soft text-center text-sm-start h-100">
+            <div class="dashboard-stat-left">
+                <i data-lucide="repeat" class="dashboard-stat-icon"></i>
+                <div class="stat-label mb-0">Transactions</div>
+            </div>
+            <div class="stat-value fs-4 mt-2">{{ stats.total_transactions }}</div>
+        </div>
+    </div>
+
+    <!-- Labs w/ Components -->
+    <div class="col-sm-3 col-6">
+        <div class="card-soft text-center text-sm-start h-100">
+            <div class="dashboard-stat-left">
+                <i data-lucide="layers" class="dashboard-stat-icon"></i>
+                <div class="stat-label mb-0">Labs with Components</div>
+            </div>
+            <div class="stat-value fs-4 mt-2">{{ stats.lab_stats|length }}</div>
+        </div>
+    </div>
+
+</div>
+
+
+<!-- Lab Overview + Recent Activity Side by Side -->
+<div class="row g-3">
+    <!-- Lab Overview -->
+    <div class="col-lg-6">
+        <div class="card-soft h-100">
+            <div class="stat-label mb-2">Lab Overview</div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0 lab-overview-table">
+                    <thead>
+                    <tr class="small text-muted">
+                        <th>Lab</th>
+                        <th class="text-end">Components</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for lab in stats.lab_stats %}
+                        <tr>
+                            <td>{{ lab.lab_name or "Unassigned" }}</td>
+                            <td class="text-end">{{ lab.component_count }}</td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="2" class="text-center small text-muted">No data yet.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Activity -->
+    <div class="col-lg-6">
+        <div class="card-soft h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <div class="stat-label">Recent Activity</div>
+                <a href="{{ url_for('transactions') }}" class="btn btn-sm btn-soft-primary">View all</a>
+            </div>
+            <div class="list-group list-group-flush small recent-activity-list">
+                {% for txn in stats.recent_transactions %}
+                    <div class="py-2 border-bottom">
+                        <div class="d-flex justify-content-between">
+                            <div class="fw-semibold text-capitalize">{{ txn.last_action or 'Issue' }}</div>
+                            <div class="text-muted" style="font-size: 0.75rem;">
+                                {{ txn.date.strftime('%d %b %H:%M') if txn.date }}
+                            </div>
+                        </div>
+                        <div class="text-muted">
+                            Qty: {{ txn.transaction_quantity }} • {{ txn.quantity_before }} → {{ txn.quantity_after }}
+                        </div>
+                        {% if txn.person_name %}
+                        <div class="text-muted">By {{ txn.person_name }}</div>
+                        {% endif %}
+                    </div>
+                {% else %}
+                    <div class="text-muted small">No transactions yet.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    if (window.lucide) lucide.createIcons();
+</script>
+{% endblock %}

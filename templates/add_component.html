@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+
+{% block title %}Add Component{% endblock %}
+{% block page_title %}Add New Component{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card-soft">
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                <div class="stat-label">
+                    Enter details for the new component
+                </div>
+                <a href="{{ url_for('components') }}" class="btn btn-outline-secondary btn-sm">
+                    Back to Components
+                </a>
+            </div>
+
+            <form method="post" novalidate>
+                <!-- Basic Info -->
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label small text-muted mb-1">
+                            Component Name <span class="text-danger">*</span>
+                        </label>
+                        <input
+                            type="text"
+                            name="name"
+                            class="form-control"
+                            placeholder="e.g. Arduino Uno Board"
+                            required
+                        >
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label small text-muted mb-1">Component Type</label>
+                        <input
+                            type="text"
+                            name="component_type"
+                            class="form-control"
+                            placeholder="e.g. Board, Sensor, Tool"
+                        >
+                    </div>
+                </div>
+
+                <!-- Lab & Category -->
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label small text-muted mb-1">
+                            Lab <span class="text-danger">*</span>
+                        </label>
+                        <select name="lab_id" class="form-select" required>
+                            <option value="">Select Lab</option>
+                            {% for lab in labs %}
+                                <option value="{{ lab.id }}">{{ lab.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label small text-muted mb-1">
+                            Category <span class="text-danger">*</span>
+                        </label>
+                        <select name="category_id" class="form-select" required>
+                            <option value="">Select Category</option>
+                            {% for cat in categories %}
+                                <option value="{{ cat.id }}">
+                                    {% if cat.lab %}[{{ cat.lab.name }}] {% endif %}{{ cat.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Quantities Row -->
+                <div class="row g-3 mb-3">
+                    <div class="col-lg-3 col-md-4 col-6">
+                        <label class="form-label small text-muted mb-1">Initial Quantity</label>
+                        <input
+                            type="number"
+                            name="initial_quantity"
+                            class="form-control"
+                            min="0"
+                            placeholder="e.g. 20"
+                        >
+                        <div class="small text-muted mt-1">
+                            If empty, same as Current Physical Quantity.
+                        </div>
+                    </div>
+
+                    <div class="col-lg-3 col-md-4 col-6">
+                        <label class="form-label small text-muted mb-1">
+                            Current Physical Quantity <span class="text-danger">*</span>
+                        </label>
+                        <input
+                            type="number"
+                            name="quantity"
+                            class="form-control"
+                            min="0"
+                            value="0"
+                            required
+                        >
+                        <div class="small text-muted mt-1">
+                            Total pieces present (including damaged).
+                        </div>
+                    </div>
+
+                    <div class="col-lg-3 col-md-4 col-6">
+                        <label class="form-label small text-muted mb-1">Damaged Quantity</label>
+                        <input
+                            type="number"
+                            name="damaged_quantity"
+                            class="form-control"
+                            min="0"
+                            value="0"
+                        >
+                        <div class="small text-muted mt-1">
+                            Usable = Physical − Damaged.
+                        </div>
+                    </div>
+
+                    <div class="col-lg-3 col-md-4 col-6">
+                        <label class="form-label small text-muted mb-1">Minimum Stock Level</label>
+                        <input
+                            type="number"
+                            name="min_stock_level"
+                            class="form-control"
+                            min="0"
+                            value="0"
+                        >
+                        <div class="small text-muted mt-1">
+                            Used to mark Low Stock.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Unit & Description -->
+                <div class="row g-3 mb-3">
+                    <div class="col-md-4 col-sm-6">
+                        <label class="form-label small text-muted mb-1">Unit</label>
+                        <input
+                            type="text"
+                            name="unit"
+                            class="form-control"
+                            placeholder="e.g. pcs, set, box"
+                        >
+                    </div>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label small text-muted mb-1">Description</label>
+                        <textarea
+                            name="description"
+                            class="form-control"
+                            rows="3"
+                            style="border-radius: 16px;"
+                            placeholder="Short description, notes, version, etc."
+                        ></textarea>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 mt-4">
+                    <a href="{{ url_for('components') }}" class="btn btn-outline-secondary">
+                        Cancel
+                    </a>
+                    <button type="submit" class="btn btn-soft-primary">
+                        Save Component
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,797 @@
+{% extends "base.html" %}
+
+{% block title %}Components{% endblock %}
+{% block page_title %}
+    {% if selected_lab %}
+        Components – {{ selected_lab.name }}
+    {% elif selected_category %}
+        Components – {{ selected_category.name }} (Category)
+    {% else %}
+        Components
+    {% endif %}
+{% endblock %}
+
+{% block extra_head %}
+<style>
+    /* DESKTOP/TABLET: Oval/Curved Table Design */
+    @media (min-width: 576px) {
+        
+        /* The container that creates the curved/oval shape */
+        .table-rounded-container {
+            border-radius: 24px; /* Strong curve for the "oval" feel */
+            border: 1px solid #d1d5db;
+            overflow: hidden; /* Clips the table corners to the border-radius */
+            background: #ffffff;
+            margin-bottom: 1rem;
+        }
+
+        .components-table {
+            width: 100%;
+            margin-bottom: 0 !important; /* Remove default table margin */
+            border-collapse: collapse;
+        }
+
+        /* Internal Grid Lines Only */
+        .components-table th, 
+        .components-table td {
+            padding: 12px 16px; /* More padding for a spacious look */
+            vertical-align: middle;
+            border: 1px solid #e5e7eb; /* Lighter internal grid lines */
+        }
+
+        /* Remove outer borders so they don't clash with the rounded container */
+        .components-table tr:first-child th { border-top: 0; }
+        .components-table tr:last-child td { border-bottom: 0; }
+        .components-table tr th:first-child, .components-table tr td:first-child { border-left: 0; }
+        .components-table tr th:last-child, .components-table tr td:last-child { border-right: 0; }
+
+        /* Header Styling */
+        .components-table thead th {
+            background-color: #f8fafc; /* Soft header background */
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            letter-spacing: 0.05em;
+            color: #475569;
+        }
+
+        /* Remove DataTables sort arrows visually to keep it clean */
+        .components-table.dataTable thead .sorting,
+        .components-table.dataTable thead .sorting_asc,
+        .components-table.dataTable thead .sorting_desc {
+            background-image: none !important;
+        }
+        .components-table.dataTable thead .sorting:before,
+        .components-table.dataTable thead .sorting:after,
+        .components-table.dataTable thead .sorting_asc:before,
+        .components-table.dataTable thead .sorting_asc:after,
+        .components-table.dataTable thead .sorting_desc:before,
+        .components-table.dataTable thead .sorting_desc:after {
+            display: none !important;
+            content: "" !important;
+        }
+
+        /* Desktop: search bar in same line as Import/Export/Add buttons */
+        #componentsHeaderRight {
+            gap: 0.75rem;
+        }
+
+        #componentsHeaderRight .dataTables_filter {
+            margin-bottom: 0 !important;
+            display: flex;
+            align-items: center;
+        }
+
+        #componentsHeaderRight .dataTables_filter label {
+            margin-bottom: 0;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        #componentsHeaderRight .dataTables_filter input[type="search"] {
+            min-width: 220px;
+            margin: 0;
+            border-radius: 999px;
+            height: 36px;
+            font-size: 0.9rem;
+            border: 1px solid #d1d5db;
+            padding-left: 15px;
+        }
+    }
+
+    /* Mobile-only card style – similar to transactions page cards */
+    @media (max-width: 575.98px) {
+        .component-mobile-card {
+            border-radius: 16px;
+            border: 1px solid #e5e7eb;
+            padding: 0.9rem 1rem;
+            margin-bottom: 0.75rem;
+            background-color: #ffffff;
+        }
+
+        .component-mobile-title {
+            font-weight: 600;
+            font-size: 1rem;
+            color: #111827;
+        }
+
+        .component-mobile-meta {
+            font-size: 0.85rem;
+            color: #6b7280;
+            margin-top: 0.15rem;
+        }
+
+        .component-mobile-actions {
+            display: flex;
+            gap: 0.45rem;
+            margin-top: 0.5rem;
+        }
+
+        /* Shared button style so all four are same size and height */
+        .component-mobile-btn {
+            flex: 1 1 0;
+            width: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            padding: 0.4rem 0.75rem;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        .component-mobile-actions form {
+            flex: 1 1 0;
+            margin: 0;
+        }
+
+        /* Mobile width for filter popover */
+        .components-filter-popover {
+            right: 0.25rem;
+            left: auto;
+            width: calc(100vw - 2rem);
+        }
+    }
+
+    /* Filter icon button */
+    .filter-icon-btn {
+        width: 38px;
+        height: 38px;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 999px;
+    }
+
+    /* Filter popover (dropdown style) */
+    .components-filter-popover {
+        position: absolute;
+        right: 0;
+        top: 110%;
+        z-index: 1050;
+        width: 280px;
+        border-radius: 16px;
+        border: 1px solid #e5e7eb;
+        background-color: #ffffff;
+        padding: 0.75rem 0.9rem;
+        box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+    }
+
+    .components-filter-title {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #111827;
+        margin-bottom: 0.35rem;
+    }
+
+    .components-filter-popover small {
+        font-size: 0.78rem;
+        color: #6b7280;
+    }
+
+    .components-filter-popover .form-label {
+        font-size: 0.8rem;
+        color: #6b7280;
+    }
+
+    /* Component Type Filter Styles */
+    .component-type-filter-container {
+        max-height: 200px;
+        overflow-y: auto;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        padding: 0.5rem;
+        margin-top: 0.5rem;
+    }
+
+    .component-type-checkbox {
+        margin-bottom: 0.4rem;
+    }
+
+    .component-type-checkbox label {
+        font-size: 0.85rem;
+        color: #4b5563;
+        display: flex;
+        align-items: center;
+    }
+
+    .component-type-checkbox input[type="checkbox"] {
+        margin-right: 0.5rem;
+    }
+
+    .filter-actions {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 0.75rem;
+    }
+
+    /* Cascading filter styles */
+    .cascading-filter-section {
+        margin-top: 0.5rem;
+        padding-top: 0.5rem;
+        border-top: 1px solid #e5e7eb;
+    }
+
+    .cascading-filter-title {
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: #4b5563;
+        margin-bottom: 0.4rem;
+    }
+
+    .filter-step {
+        margin-bottom: 0.6rem;
+    }
+
+    .filter-step-label {
+        font-size: 0.8rem;
+        color: #6b7280;
+        margin-bottom: 0.2rem;
+    }
+
+    .filter-step-select {
+        width: 100%;
+        border-radius: 8px;
+        font-size: 0.85rem;
+    }
+
+    .filter-step-select:disabled {
+        background-color: #f3f4f6;
+        color: #9ca3af;
+    }
+
+    .component-types-container {
+        margin-top: 0.5rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <div class="stat-label">
+            {% if selected_lab %}
+                Viewing components for <strong>{{ selected_lab.name }}</strong>
+            {% elif selected_category %}
+                Viewing components in category <strong>{{ selected_category.name }}</strong>
+            {% else %}
+                All components in inventory
+            {% endif %}
+        </div>
+        <div class="small text-muted mt-1">
+            Total components: <strong>{{ components|length }}</strong>
+        </div>
+    </div>
+    <div id="componentsHeaderRight"
+         class="d-flex flex-wrap align-items-center gap-2 position-relative">
+        <a href="{{ url_for('import_components') }}" class="btn btn-outline-secondary">
+            Import
+        </a>
+        <a href="{{ url_for('export_components') }}" class="btn btn-soft-primary">
+            Export
+        </a>
+        <a href="{{ url_for('add_component') }}" class="btn btn-soft-primary">
+            Add Component
+        </a>
+
+        <button
+            type="button"
+            class="btn btn-outline-secondary filter-icon-btn"
+            id="toggleComponentsFilterBtn"
+            title="Filter components"
+        >
+            <i data-lucide="filter" class="nav-icon" style="margin-right:0;"></i>
+        </button>
+
+        {% set current_lab = request.args.get('lab_id') %}
+        {% set current_cat = request.args.get('category_id') %}
+        {% set current_types = request.args.getlist('component_types') %}
+        {% set mode = filter_type %}
+
+        <div id="componentsFilterPopover" class="components-filter-popover d-none">
+            <form id="componentsFilterForm" method="get" action="{{ url_for('components') }}">
+                <div class="components-filter-title">
+                    Filter Components
+                </div>
+                <small>Select how you want to view components.</small>
+
+                <div class="mt-2 mb-2">
+                    <div class="form-check">
+                        <input class="form-check-input"
+                               type="radio"
+                               name="filter_type"
+                               id="filterAll"
+                               value="all"
+                               {% if mode == 'all' %}checked{% endif %}>
+                        <label class="form-check-label small" for="filterAll">
+                            All components
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input"
+                               type="radio"
+                               name="filter_type"
+                               id="filterLab"
+                               value="lab"
+                               {% if mode == 'lab' %}checked{% endif %}>
+                        <label class="form-check-label small" for="filterLab">
+                            Lab-wise
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input"
+                               type="radio"
+                               name="filter_type"
+                               id="filterCategory"
+                               value="category"
+                               {% if mode == 'category' %}checked{% endif %}>
+                        <label class="form-check-label small" for="filterCategory">
+                            Category-wise
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input"
+                               type="radio"
+                               name="filter_type"
+                               id="filterComponentType"
+                               value="component_type"
+                               {% if mode == 'component_type' %}checked{% endif %}>
+                        <label class="form-check-label small" for="filterComponentType">
+                            Component Type
+                        </label>
+                    </div>
+                </div>
+
+                <div class="mb-2" id="filterLabContainer" style="display:none;">
+                    <label class="form-label small" for="labSelect">Select Lab</label>
+                    <select class="form-select form-select-sm" id="labSelect" name="lab_id">
+                        <option value="">-- All Labs --</option>
+                        {% for lab in labs or [] %}
+                            <option value="{{ lab.id }}"
+                                {% if current_lab and current_lab|int == lab.id %}selected{% endif %}>
+                                {{ lab.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="mb-2" id="filterCategoryContainer" style="display:none;">
+                    <label class="form-label small" for="categorySelect">Select Category</label>
+                    <select class="form-select form-select-sm" id="categorySelect" name="category_id">
+                        <option value="">-- All Categories --</option>
+                        {% for cat in categories or [] %}
+                            <option value="{{ cat.id }}"
+                                {% if current_cat and current_cat|int == cat.id %}selected{% endif %}>
+                                {{ cat.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="mb-2" id="filterComponentTypeContainer" style="display:none;">
+                    <div class="cascading-filter-section">
+                        <div class="cascading-filter-title">Filter by Component Type</div>
+                        
+                        <div class="filter-step">
+                            <div class="filter-step-label">Step 1: Select Lab</div>
+                            <select class="form-select form-select-sm filter-step-select" id="cascadingLabSelect">
+                                <option value="">-- Select Lab --</option>
+                                {% for lab in labs or [] %}
+                                    <option value="{{ lab.id }}">{{ lab.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="filter-step">
+                            <div class="filter-step-label">Step 2: Select Category</div>
+                            <select class="form-select form-select-sm filter-step-select" id="cascadingCategorySelect" disabled>
+                                <option value="">-- Select Category --</option>
+                            </select>
+                        </div>
+                        
+                        <div class="filter-step">
+                            <div class="filter-step-label">Step 3: Select Component Types</div>
+                            <div class="component-types-container">
+                                <div class="component-type-filter-container" id="cascadingComponentTypes">
+                                    <div class="text-center text-muted py-2">
+                                        Select a lab and category to see component types
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="filter-actions">
+                    <a href="{{ url_for('components') }}"
+                       class="btn btn-outline-secondary btn-sm">
+                        Reset
+                    </a>
+                    <button type="submit" class="btn btn-soft-primary btn-sm">
+                        Apply
+                    </button>
+                </div>
+            </form>
+        </div>
+
+    </div>
+</div>
+
+{% if components %}
+    <div class="d-none d-sm-block">
+        <div class="table-rounded-container">
+            <table class="table align-middle datatable components-table">
+                <thead>
+                <tr>
+                    <th>Component</th>
+                    <th>Category</th>
+                    <th>Lab</th>
+                    <th>Type</th>
+                    <th class="text-end">Available</th>
+                    <th class="text-center">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for c in components %}
+                    {% set available = c.available_quantity %}
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">
+                                <a href="{{ url_for('view_component', component_id=c.id) }}"
+                                   style="text-decoration:none;color:inherit;">
+                                    {{ c.name }}
+                                </a>
+                            </div>
+                            {% if c.description %}
+                                <div class="small text-muted">
+                                    {{ c.description }}
+                                </div>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {{ c.category.name if c.category else 'No Category' }}
+                        </td>
+                        <td>
+                            {{ c.lab.name if c.lab else 'No Lab' }}
+                        </td>
+                        <td>
+                            <span class="badge bg-light text-dark">{{ c.component_type or 'Other' }}</span>
+                        </td>
+                        <td class="text-end">
+                            {% if available <= 0 %}
+                                <span style="color:#b91c1c;font-weight:600;">Out of Stock</span>
+                            {% else %}
+                                {{ available }}
+                            {% endif %}
+                        </td>
+                        <td class="text-center">
+                            <div class="d-flex flex-wrap justify-content-center gap-1">
+                                <a href="{{ url_for('view_component', component_id=c.id) }}"
+                                   class="action-btn action-btn-secondary">
+                                    View
+                                </a>
+                                <a href="{{ url_for('add_transaction', component_id=c.id) }}"
+                                   class="action-btn action-btn-primary">
+                                    Issue / Return
+                                </a>
+                                <a href="{{ url_for('edit_component', component_id=c.id) }}"
+                                   class="action-btn action-btn-secondary">
+                                    Edit
+                                </a>
+                                <form method="post"
+                                      action="{{ url_for('delete_component', component_id=c.id) }}"
+                                      onsubmit="return confirm('Delete this component?');">
+                                    <button type="submit" class="btn btn-soft-danger">
+                                        Delete
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="d-block d-sm-none">
+        <input type="text" id="mobileSearch"
+               class="form-control mb-3"
+               placeholder="Search components..."
+               style="border-radius: 12px; font-size: 0.95rem;">
+
+        {% for c in components %}
+            {% set available = c.available_quantity %}
+            {% set stock_state = c.stock_state or '' %}
+            {% set badge_class = 'badge-status-' + (c.stock_state_class or 'instock') %}
+            <div class="component-mobile-card component-mobile-item"
+                 data-name="{{ c.name|lower }}"
+                 data-category="{{ c.category.name|lower if c.category else '' }}"
+                 data-lab="{{ c.lab.name|lower if c.lab else '' }}"
+                 data-type="{{ c.component_type|lower if c.component_type else '' }}">
+
+                <div class="d-flex justify-content-between align-items-center">
+                    <div class="component-mobile-title">
+                        {{ c.name }}
+                    </div>
+                    <div>
+                        {% if available <= 0 %}
+                            <span class="badge-status badge-status-out" style="font-size:0.75rem;">
+                                Out of Stock
+                            </span>
+                        {% else %}
+                            <span class="badge-status {{ badge_class }}"
+                                  style="font-size:0.75rem; font-weight:600;">
+                                Qty: {{ available }}
+                            </span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="component-mobile-meta">
+                    {{ c.category.name if c.category else 'No Category' }}
+                    {% if c.lab %}
+                        · {{ c.lab.name }}
+                    {% endif %}
+                    {% if c.component_type %}
+                        · {{ c.component_type }}
+                    {% endif %}
+                </div>
+
+                {% if c.description %}
+                    <div class="component-mobile-meta">
+                        {{ c.description }}
+                    </div>
+                {% endif %}
+
+                <div class="component-mobile-actions">
+                    <a href="{{ url_for('view_component', component_id=c.id) }}"
+                       class="component-mobile-btn action-btn action-btn-secondary">
+                        View
+                    </a>
+                    <a href="{{ url_for('add_transaction', component_id=c.id) }}"
+                       class="component-mobile-btn action-btn action-btn-primary">
+                        Issue/Return
+                    </a>
+                    <a href="{{ url_for('edit_component', component_id=c.id) }}"
+                       class="component-mobile-btn action-btn action-btn-secondary">
+                        Edit
+                    </a>
+                    <form method="post"
+                          action="{{ url_for('delete_component', component_id=c.id) }}"
+                          onsubmit="return confirm('Delete this component?');">
+                        <button type="submit" class="component-mobile-btn btn btn-soft-danger">
+                            Delete
+                        </button>
+                    </form>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="empty-state">
+        <i data-lucide="package" class="empty-state-icon"></i>
+        <h5 class="empty-state-title">No components found</h5>
+        <p class="empty-state-description">
+            {% if selected_lab %}
+                There are no components in {{ selected_lab.name }} yet.
+            {% elif selected_category %}
+                There are no components in the {{ selected_category.name }} category yet.
+            {% elif selected_component_types %}
+                There are no components of the selected types.
+            {% else %}
+                There are no components in the inventory yet.
+            {% endif %}
+            Click "Add Component" to create one.
+        </p>
+    </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    // Mobile search filter
+    const mobileSearchInput = document.getElementById('mobileSearch');
+    if (mobileSearchInput) {
+        mobileSearchInput.addEventListener('input', function () {
+            const search = this.value.toLowerCase();
+            document.querySelectorAll('.component-mobile-item').forEach(card => {
+                const name = card.dataset.name || '';
+                const category = card.dataset.category || '';
+                const lab = card.dataset.lab || '';
+                const type = card.dataset.type || '';
+                if (
+                    name.includes(search) ||
+                    category.includes(search) ||
+                    lab.includes(search) ||
+                    type.includes(search)
+                ) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        });
+    }
+
+    $(document).ready(function () {
+        // Desktop: move DataTables search bar beside Import/Export/Add buttons
+        if (window.innerWidth >= 576) {
+            const wrapper = $('.components-table').closest('.dataTables_wrapper');
+            const filter = wrapper.find('.dataTables_filter');
+            if (filter.length) {
+                $('#componentsHeaderRight').append(filter);
+            }
+        }
+
+        // Filter dropdown behaviour
+        const $filterBtn = $('#toggleComponentsFilterBtn');
+        const $filterPopover = $('#componentsFilterPopover');
+
+        $filterBtn.on('click', function (e) {
+            e.stopPropagation();
+            $filterPopover.toggleClass('d-none');
+        });
+
+        $(document).on('click', function (e) {
+            if (!$(e.target).closest('#componentsFilterPopover').length &&
+                !$(e.target).closest('#toggleComponentsFilterBtn').length) {
+                $filterPopover.addClass('d-none');
+            }
+        });
+
+        // Show/hide lab/category selects based on radio
+        function updateFilterMode() {
+            const mode = document.querySelector('input[name="filter_type"]:checked')?.value || 'all';
+            const labDiv = document.getElementById('filterLabContainer');
+            const catDiv = document.getElementById('filterCategoryContainer');
+            const compTypeDiv = document.getElementById('filterComponentTypeContainer');
+
+            if (labDiv && catDiv && compTypeDiv) {
+                labDiv.style.display = 'none';
+                catDiv.style.display = 'none';
+                compTypeDiv.style.display = 'none';
+
+                if (mode === 'lab') {
+                    labDiv.style.display = 'block';
+                } else if (mode === 'category') {
+                    catDiv.style.display = 'block';
+                } else if (mode === 'component_type') {
+                    compTypeDiv.style.display = 'block';
+                }
+            }
+        }
+
+        document.querySelectorAll('input[name="filter_type"]').forEach(function (radio) {
+            radio.addEventListener('change', updateFilterMode);
+        });
+
+        updateFilterMode();
+        
+        // Cascading filter functionality
+        const labToCategories = {{ lab_to_categories|default({})|tojson }};
+        const labToComponentTypes = {{ lab_to_component_types|default({})|tojson }};
+        const labCategoryToComponentTypes = {{ lab_category_to_component_types|default({})|tojson }};
+        
+        const cascadingLabSelect = document.getElementById('cascadingLabSelect');
+        const cascadingCategorySelect = document.getElementById('cascadingCategorySelect');
+        const cascadingComponentTypes = document.getElementById('cascadingComponentTypes');
+        
+        if (cascadingLabSelect && cascadingCategorySelect && cascadingComponentTypes) {
+            // Lab selection change
+            cascadingLabSelect.addEventListener('change', function() {
+                const labId = parseInt(this.value);
+                
+                // Reset category select
+                cascadingCategorySelect.innerHTML = '<option value="">-- Select Category --</option>';
+                cascadingCategorySelect.disabled = true;
+                
+                // Reset component types
+                cascadingComponentTypes.innerHTML = '<div class="text-center text-muted py-2">Select a lab and category to see component types</div>';
+                
+                if (labId) {
+                    // Populate categories for this lab
+                    const categories = labToCategories[labId] || [];
+                    categories.forEach(cat => {
+                        const option = document.createElement('option');
+                        option.value = cat.id;
+                        option.textContent = cat.name;
+                        cascadingCategorySelect.appendChild(option);
+                    });
+                    
+                    cascadingCategorySelect.disabled = false;
+                    
+                    // Show component types for this lab (all categories)
+                    const componentTypes = labToComponentTypes[labId] || [];
+                    if (componentTypes.length > 0) {
+                        cascadingComponentTypes.innerHTML = '';
+                        componentTypes.forEach(type => {
+                            const idSuffix = type.replace(/\s+/g, '');
+                            const div = document.createElement('div');
+                            div.className = 'form-check component-type-checkbox';
+                            div.innerHTML = `
+                                <input class="form-check-input" type="checkbox" name="component_types" id="compType${idSuffix}" value="${type}">
+                                <label class="form-check-label" for="compType${idSuffix}">${type}</label>
+                            `;
+                            cascadingComponentTypes.appendChild(div);
+                        });
+                    } else {
+                        cascadingComponentTypes.innerHTML = '<div class="text-center text-muted py-2">No component types found for this lab</div>';
+                    }
+                }
+            });
+            
+            // Category selection change
+            cascadingCategorySelect.addEventListener('change', function() {
+                const labId = parseInt(cascadingLabSelect.value);
+                const categoryId = parseInt(this.value);
+                
+                if (labId && categoryId) {
+                    // Show component types for this lab and category
+                    const componentTypes = labCategoryToComponentTypes[`${labId},${categoryId}`] || [];
+                    if (componentTypes.length > 0) {
+                        cascadingComponentTypes.innerHTML = '';
+                        componentTypes.forEach(type => {
+                            const idSuffix = type.replace(/\s+/g, '');
+                            const div = document.createElement('div');
+                            div.className = 'form-check component-type-checkbox';
+                            div.innerHTML = `
+                                <input class="form-check-input" type="checkbox" name="component_types" id="compType${idSuffix}" value="${type}">
+                                <label class="form-check-label" for="compType${idSuffix}">${type}</label>
+                            `;
+                            cascadingComponentTypes.appendChild(div);
+                        });
+                    } else {
+                        cascadingComponentTypes.innerHTML = '<div class="text-center text-muted py-2">No component types found for this category</div>';
+                    }
+                } else if (labId) {
+                    // If no category selected, show all component types for the lab
+                    const componentTypes = labToComponentTypes[labId] || [];
+                    if (componentTypes.length > 0) {
+                        cascadingComponentTypes.innerHTML = '';
+                        componentTypes.forEach(type => {
+                            const idSuffix = type.replace(/\s+/g, '');
+                            const div = document.createElement('div');
+                            div.className = 'form-check component-type-checkbox';
+                            div.innerHTML = `
+                                <input class="form-check-input" type="checkbox" name="component_types" id="compType${idSuffix}" value="${type}">
+                                <label class="form-check-label" for="compType${idSuffix}">${type}</label>
+                            `;
+                            cascadingComponentTypes.appendChild(div);
+                        });
+                    } else {
+                        cascadingComponentTypes.innerHTML = '<div class="text-center text-muted py-2">No component types found for this lab</div>';
+                    }
+                }
+            });
+        }
+        
+        // Ensure Lucide icons are created
+        if (window.lucide) {
+            lucide.createIcons();
+        }
+    });
+</script>
+{% endblock %}

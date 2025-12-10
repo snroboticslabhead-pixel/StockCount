@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Import Components{% endblock %}
+{% block page_title %}Import Components{% endblock %}
+
+{% block content %}
+<div class="card-soft">
+    <h6 class="mb-3">Upload CSV or Excel (.xlsx) file</h6>
+    <p class="small text-muted mb-3">
+        Supported formats: <strong>.csv</strong>, <strong>.xlsx</strong><br>
+        Expected column names (case-insensitive):<br>
+        <code>name, lab, category, quantity, min_stock_level, unit, description, component_type</code><br>
+        <strong>Lab</strong> and <strong>Category</strong> are matched by name. New categories (for existing labs) will be auto-created.
+    </p>
+
+    <form method="post" enctype="multipart/form-data" class="row g-3 align-items-end">
+        <div class="col-md-6">
+            <label class="form-label small">Select file</label>
+            <input type="file" name="file" class="form-control" accept=".csv,.xlsx,.xls" required>
+        </div>
+        <div class="col-md-3">
+            <button type="submit" class="btn btn-soft-primary mt-3 w-100">
+                Import Components
+            </button>
+        </div>
+        <div class="col-md-3 text-md-end">
+            <a href="{{ url_for('components') }}" class="btn btn-outline-secondary mt-3 w-100">
+                Back to Components
+            </a>
+        </div>
+    </form>
+</div>
+{% endblock %}
